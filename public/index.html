@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cogline WA Gateway — Pusat OTP & Notifikasi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <!-- Login Overlay -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl p-7 space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shadow">
+          WA
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900">Cogline WA Gateway</h1>
+          <p class="text-xs text-slate-500">Self-Hosted Multi-Project OTP Engine</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password Admin / API Key</label>
+          <input id="passwordInput" type="password" required placeholder="Masukkan password admin..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20" />
+        </div>
+        <p id="loginError" class="hidden text-xs text-rose-600 font-medium"></p>
+        <button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm transition shadow-sm">
+          Masuk Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="dashboardView" class="hidden min-h-screen flex flex-col">
+    <!-- Topbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0">
+            WA
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Cogline WA Gateway</h1>
+            <p class="text-[11px] text-slate-500 truncate">1 Nomor untuk Semua Project atau Multi-Sesi</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openNewSessionModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 px-3 py-2 text-xs font-semibold transition">
+            <span>+ Tambah Sesi</span>
+          </button>
+          <button onclick="logoutDashboard()" class="rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 px-3 py-2 text-xs font-semibold transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+      <!-- Sessions Grid -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Perangkat / Nomor WhatsApp Terhubung</h2>
+          <span class="text-xs text-slate-400">Auto-refresh 3 detik</span>
+        </div>
+        <div id="sessionsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- Test Send & API Snippet -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Test Send Form -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 class="text-base font-bold text-slate-900">Tes Kirim Pesan / OTP</h2>
+          <form id="testSendForm" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Sesi WA</label>
+                <select id="sendSession" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white outline-none focus:border-emerald-600"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Label Project</label>
+                <select id="sendProject" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white outline-none focus:border-emerald-600">
+                  <option value="Hub Auth">Hub Auth API</option>
+                  <option value="CUKON">CUKON</option>
+                  <option value="TROLIA">TROLIA</option>
+                  <option value="Koperasi GAS">Koperasi GAS</option>
+                  <option value="Manual Test">Manual Test</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp Tujuan</label>
+              <input id="sendTarget" type="text" required placeholder="Contoh: 08976385872 atau 628976385872" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Isi Pesan / Kode OTP</label>
+              <textarea id="sendMessage" rows="3" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-600">[CUKON] Kode OTP Anda adalah 482910. Berlaku 5 menit. Jangan bagikan kepada siapa pun.</textarea>
+            </div>
+            <div id="sendResult" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></div>
+            <button type="submit" id="sendBtn" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm transition">
+              Kirim Pesan Sekarang
+            </button>
+          </form>
+        </div>
+
+        <!-- Delivery Logs -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-slate-900">Log Pengiriman Terakhir</h2>
+            <span id="logCount" class="text-xs font-semibold text-slate-500">0 pesan</span>
+          </div>
+          <div class="overflow-x-auto flex-1 max-h-[340px]">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-400 uppercase text-[11px]">
+                  <th class="py-2 pr-3">Waktu</th>
+                  <th class="py-2 pr-3">Project</th>
+                  <th class="py-2 pr-3">Tujuan</th>
+                  <th class="py-2 pr-3">Pesan</th>
+                  <th class="py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- API Integration Info -->
+      <section class="bg-slate-900 text-slate-100 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-white">Endpoint API untuk Semua Project (Hub Auth, CUKON, TROLIA, Koperasi GAS)</h2>
+          <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full px-2.5 py-0.5 font-semibold">Drop-in Ready</span>
+        </div>
+        <pre class="text-xs bg-black/40 rounded-xl p-3.5 overflow-x-auto text-emerald-300">POST /api/send
+Headers:
+  X-API-Key: &lt;API_KEY dari .env&gt;
+  Content-Type: application/json
+Body:
+  { "target": "08976385872", "message": "Kode OTP Anda: 123456", "project": "CUKON", "session": "main" }</pre>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add Session Modal -->
+  <div id="newSessionModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl p-6 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-slate-900">Tambah Sesi Nomor Baru</h3>
+      <p class="text-xs text-slate-500">Opsional: buat sesi terpisah jika ingin membedakan nomor WA per project (misal: <code>trolia</code>, <code>koperasi-gas</code>).</p>
+      <input id="newSessionIdInput" type="text" placeholder="Contoh: trolia atau cukon-promo" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeNewSessionModal()" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
+        <button onclick="createNewSession()" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">Buat &amp; Tampilkan QR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = 'cogline_wa_token';
+    let pollTimer = null;
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = {
+        'Content-Type': 'application/json',
+        'X-API-Key': getToken(),
+        ...(options.headers || {}),
+      };
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        logoutDashboard();
+        throw new Error('Sesi tidak valid.');
+      }
+      return res;
+    }
+
+    function showDashboard() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      loadState();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(loadState, 3000);
+    }
+
+    function logoutDashboard() {
+      localStorage.removeItem(TOKEN_KEY);
+      if (pollTimer) clearInterval(pollTimer);
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+      const password = document.getElementById('passwordInput').value;
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          errEl.textContent = data.message || 'Password salah.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        localStorage.setItem(TOKEN_KEY, data.apiKey);
+        showDashboard();
+      } catch (err) {
+        errEl.textContent = 'Gagal terhubung ke server.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    async function loadState() {
+      try {
+        const [sessRes, logsRes] = await Promise.all([
+          apiFetch('/api/sessions'),
+          apiFetch('/api/logs'),
+        ]);
+        const sessJson = await sessRes.json();
+        const logsJson = await logsRes.json();
+        renderSessions(sessJson.data || []);
+        renderLogs(logsJson.data || []);
+      } catch (_) {}
+    }
+
+    function renderSessions(sessions) {
+      const grid = document.getElementById('sessionsGrid');
+      const select = document.getElementById('sendSession');
+      const prevSelect = select.value;
+
+      select.innerHTML = sessions
+        .map((s) => `<option value="${s.id}">${s.id}${s.phoneNumber ? ` (+${s.phoneNumber})` : ''}</option>`)
+        .join('');
+      if (prevSelect && sessions.some((s) => s.id === prevSelect)) {
+        select.value = prevSelect;
+      }
+
+      grid.innerHTML = sessions.map((s) => {
+        const isConnected = s.status === 'connected';
+        const hasQr = s.status === 'qr' && s.qrDataUrl;
+        const badgeClass = isConnected
+          ? 'bg-emerald-100 text-emerald-700'
+          : hasQr
+          ? 'bg-amber-100 text-amber-800'
+          : 'bg-slate-200 text-slate-600';
+        const statusLabel = isConnected
+          ? 'Terhubung'
+          : hasQr
+          ? 'Menunggu Scan QR'
+          : s.status;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-sm font-bold text-slate-900">Sesi: ${s.id}</span>
+                  ${s.isDefault ? '<span class="ml-1.5 text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Utama</span>' : ''}
+                </div>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeClass}">${statusLabel}</span>
+              </div>
+
+              ${hasQr ? `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center space-y-2">
+                  <img src="${s.qrDataUrl}" alt="QR Code ${s.id}" class="mx-auto w-48 h-48 rounded-lg bg-white p-1 border border-slate-200" />
+                  <p class="text-[11px] text-slate-600">Buka WhatsApp di HP &rarr; <strong>Perangkat Tertaut</strong> &rarr; Scan QR ini.</p>
+                </div>
+              ` : isConnected ? `
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-1">
+                  <p class="text-xs text-emerald-800 font-semibold">Nomor Aktif: +${s.phoneNumber || '-'}</p>
+                  <p class="text-[11px] text-emerald-700">Nama Akun: ${s.pushName || 'WhatsApp'}</p>
+                </div>
+              ` : `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center text-xs text-slate-500">
+                  Menyiapkan koneksi / QR Code...
+                </div>
+              `}
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button onclick="logoutSession('${s.id}')" class="flex-1 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 py-2 text-xs font-semibold transition">
+                Ganti Nomor (Logout)
+              </button>
+              ${!s.isDefault ? `
+                <button onclick="deleteSession('${s.id}')" class="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-2 text-xs font-semibold transition">
+                  Hapus
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLogs(logs) {
+      document.getElementById('logCount').textContent = `${logs.length} pesan`;
+      const tbody = document.getElementById('logsTableBody');
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada riwayat pengiriman pesan.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = logs.slice(0, 30).map((l) => {
+        const time = new Date(l.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const statusBadge = l.status === 'sent'
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">Terkirim</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[10px]">Gagal</span>';
+        return `
+          <tr>
+            <td class="py-2 pr-3 text-slate-500 whitespace-nowrap">${time}</td>
+            <td class="py-2 pr-3 font-semibold text-slate-700 whitespace-nowrap">${l.project || '-'}</td>
+            <td class="py-2 pr-3 font-mono text-slate-600 whitespace-nowrap">+${l.target}</td>
+            <td class="py-2 pr-3 text-slate-600 max-w-[200px] truncate">${l.preview || ''}</td>
+            <td class="py-2">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function logoutSession(id) {
+      if (!confirm(`Putuskan nomor WA di sesi "${id}" dan buat QR Code baru untuk ganti nomor?`)) return;
+      await apiFetch(`/api/sessions/${id}/logout`, { method: 'POST' });
+      loadState();
+    }
+
+    async function deleteSession(id) {
+      if (!confirm(`Hapus sesi "${id}" secara permanen?`)) return;
+      await apiFetch(`/api/sessions/${id}`, { method: 'DELETE' });
+      loadState();
+    }
+
+    function openNewSessionModal() {
+      document.getElementById('newSessionModal').classList.remove('hidden');
+    }
+
+    function closeNewSessionModal() {
+      document.getElementById('newSessionModal').classList.add('hidden');
+      document.getElementById('newSessionIdInput').value = '';
+    }
+
+    async function createNewSession() {
+      const id = document.getElementById('newSessionIdInput').value.trim();
+      if (!id) return alert('Masukkan nama sesi.');
+      await apiFetch('/api/sessions', {
+        method: 'POST',
+        body: JSON.stringify({ id }),
+      });
+      closeNewSessionModal();
+      loadState();
+    }
+
+    document.getElementById('testSendForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('sendBtn');
+      const resBox = document.getElementById('sendResult');
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+      resBox.classList.add('hidden');
+
+      try {
+        const res = await apiFetch('/api/send', {
+          method: 'POST',
+          body: JSON.stringify({
+            session: document.getElementById('sendSession').value,
+            project: document.getElementById('sendProject').value,
+            target: document.getElementById('sendTarget').value,
+            message: document.getElementById('sendMessage').value,
+          }),
+        });
+        const data = await res.json();
+        resBox.classList.remove('hidden');
+        if (res.ok && data.success) {
+          resBox.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+          resBox.textContent = `Berhasil dikirim ke +${data.target}!`;
+          loadState();
+        } else {
+          resBox.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+          resBox.textContent = data.message || 'Gagal mengirim pesan.';
+        }
+      } catch (err) {
+        resBox.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+        resBox.textContent = err.message || 'Terjadi kesalahan.';
+        resBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kirim Pesan Sekarang';
+      }
+    });
+
+    if (getToken()) {
+      showDashboard();
+    }
+  </script>
+</body>
+</html>
